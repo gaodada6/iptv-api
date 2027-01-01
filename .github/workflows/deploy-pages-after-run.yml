@@ -1,6 +1,6 @@
 # 补丁工作流：主工作流的「Publish playlist release」步骤会因 0 字节附件
 # (statistic.jsonl) 上传失败，导致后面的 Pages 部署被跳过。
-# 这里在主工作流跑完后，直接复用它已生成的 github-pages 产物重新部署。
+# 这里直接复用主工作流已生成好的 github-pages 产物部署 Pages，绕开 Release 这一环。
 name: Deploy Pages after playlist run
 
 on:
@@ -8,6 +8,12 @@ on:
     workflows: ["Generate playlist manually"]
     types:
       - completed
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "要部署的主工作流 Run ID（留空则手动填写）"
+        required: false
+        default: "53072894544"
 
 permissions:
   actions: read
@@ -21,7 +27,6 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion != 'cancelled' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -31,7 +36,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: github-pages
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ github.event.inputs.run_id || github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: pages-download
 
